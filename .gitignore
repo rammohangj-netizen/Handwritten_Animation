@@ -1,0 +1,36 @@
+# Python & virtual environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+build/
+dist/
+
+# Rendered outputs & media artifacts
+outputs/
+*.mp4
+*.webm
+*.mov
+*.part.*
+
+# Temporary / generated assets (keep pen_overlay*.png tracked)
+assets/studio_text_*.png
+assets/studio_upload_*.png
+assets/rendered_text.png
+assets/frame_sample_*.png
+assets/test_*.png
+assets/mis_*.png
+assets/joint_account_*.png
+inspect_montage.png
+sample_trans_*.png
+
+# Personal one-off clip scripts (optional local scripts)
+make_*.py
+
+# OS / editor clutter
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
