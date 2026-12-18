@@ -299,7 +299,20 @@ class AnimationRenderer:
 
         if self.is_transparent:
             in_pix_fmt = "bgra"
-            if ext == "webm":
+            if ext == "gif":
+                gif_fps = min(self.fps, 20)
+                vf = (
+                    f"fps={gif_fps},split[s0][s1];"
+                    "[s0]palettegen=stats_mode=diff:reserve_transparent=1[p];"
+                    "[s1][p]paletteuse=alpha_threshold=128:dither=bayer:bayer_scale=3"
+                )
+                ffmpeg_cmd = [
+                    ffmpeg_bin, "-y", "-f", "rawvideo", "-vcodec", "rawvideo",
+                    "-s", f"{self.w}x{self.h}", "-pix_fmt", in_pix_fmt, "-r", str(self.fps),
+                    "-i", "-", "-vf", vf, "-loop", "0",
+                    self.output_path,
+                ]
+            elif ext == "webm":
                 ffmpeg_cmd = [
                     ffmpeg_bin, "-y", "-f", "rawvideo", "-vcodec", "rawvideo",
                     "-s", f"{self.w}x{self.h}", "-pix_fmt", in_pix_fmt, "-r", str(self.fps),
@@ -327,7 +340,20 @@ class AnimationRenderer:
                 ]
         else:
             in_pix_fmt = "bgr24"
-            if ext == "webm":
+            if ext == "gif":
+                gif_fps = min(self.fps, 20)
+                vf = (
+                    f"fps={gif_fps},split[s0][s1];"
+                    "[s0]palettegen=stats_mode=diff[p];"
+                    "[s1][p]paletteuse=dither=bayer:bayer_scale=3"
+                )
+                ffmpeg_cmd = [
+                    ffmpeg_bin, "-y", "-f", "rawvideo", "-vcodec", "rawvideo",
+                    "-s", f"{self.w}x{self.h}", "-pix_fmt", in_pix_fmt, "-r", str(self.fps),
+                    "-i", "-", "-vf", vf, "-loop", "0",
+                    self.output_path,
+                ]
+            elif ext == "webm":
                 ffmpeg_cmd = [
                     ffmpeg_bin, "-y", "-f", "rawvideo", "-vcodec", "rawvideo",
                     "-s", f"{self.w}x{self.h}", "-pix_fmt", in_pix_fmt, "-r", str(self.fps),

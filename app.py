@@ -282,14 +282,16 @@ HTML_PAGE = """<!DOCTYPE html>
       position: relative;
       overflow: hidden;
     }
-    video {
+    video, img.gif-preview {
       width: 100%;
       height: 100%;
       border-radius: 8px;
       max-height: 640px;
+      object-fit: contain;
       background: #000;
     }
-    video.checkerboard, video.checkerboard-dark {
+    video.checkerboard, video.checkerboard-dark,
+    img.gif-preview.checkerboard, img.gif-preview.checkerboard-dark {
       background-color: #161b22;
       background-image: 
         linear-gradient(45deg, #262c36 25%, transparent 25%), 
@@ -299,7 +301,7 @@ HTML_PAGE = """<!DOCTYPE html>
       background-size: 20px 20px;
       background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
     }
-    video.checkerboard-light {
+    video.checkerboard-light, img.gif-preview.checkerboard-light {
       background-color: #e6edf3;
       background-image: 
         linear-gradient(45deg, #cbd5e1 25%, transparent 25%), 
@@ -309,7 +311,7 @@ HTML_PAGE = """<!DOCTYPE html>
       background-size: 20px 20px;
       background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
     }
-    video.checkerboard-green {
+    video.checkerboard-green, img.gif-preview.checkerboard-green {
       background-color: #00b140;
       background-image: none;
     }
@@ -385,7 +387,7 @@ HTML_PAGE = """<!DOCTYPE html>
   <header>
     <div class="logo">
       <span>✍️ Handwritten Animation Studio</span>
-      <span class="logo-badge">v2.1</span>
+      <span class="logo-badge">v2.2</span>
     </div>
     <div style="font-size: 0.85rem; color: var(--text-muted);">
       Powered by OpenCV &amp; FFmpeg
@@ -505,17 +507,25 @@ f(x) = sin(ωt) + C</textarea>
             <option value="#ffffff" selected>Paper White (#ffffff)</option>
             <option value="#fdfaf3">Warm Parchment (#fdfaf3)</option>
             <option value="#0d1117">Dark Blackboard (#0d1117)</option>
-            <option value="transparent">Transparent WebM (VP9 - for Web / OBS)</option>
-            <option value="transparent_mov">Transparent MOV (ProRes 4444 - for Premiere / Resolve / FCP)</option>
+            <option value="transparent">Transparent (WebM / GIF)</option>
+            <option value="transparent_mov">Transparent MOV (ProRes 4444 - Premiere / Resolve / FCP)</option>
           </select>
         </div>
         <div class="form-group">
-          <label>Stylus / Pen Overlay:</label>
-          <select id="penInput">
-            <option value="yes" selected>Handwritten Stylus</option>
-            <option value="no">None (Pure Ink Reveal)</option>
+          <label>Output Format:</label>
+          <select id="formatInput">
+            <option value="video" selected>Video (MP4 / WebM / MOV)</option>
+            <option value="gif">Animated GIF (.gif)</option>
           </select>
         </div>
+      </div>
+
+      <div class="form-group">
+        <label>Stylus / Pen Overlay:</label>
+        <select id="penInput">
+          <option value="yes" selected>Handwritten Stylus</option>
+          <option value="no">None (Pure Ink Reveal)</option>
+        </select>
       </div>
 
       <button class="btn" id="renderBtn" onclick="startRender()">
@@ -552,6 +562,7 @@ f(x) = sin(ωt) + C</textarea>
           <div style="font-size: 0.85rem;">Configure settings and click "Generate Draw-on Animation" to view results here.</div>
         </div>
         <video id="videoPlayer" controls muted playsinline loop style="display: none;"></video>
+        <img id="gifPlayer" class="gif-preview" style="display: none;" alt="Rendered GIF animation">
       </div>
     </div>
   </main>
@@ -626,17 +637,19 @@ f(x) = sin(ωt) + C</textarea>
     let currentBackdrop = 'dark';
     function setBackdrop(mode) {
       currentBackdrop = mode;
-      const vp = document.getElementById('videoPlayer');
-      vp.classList.remove('checkerboard', 'checkerboard-dark', 'checkerboard-light', 'checkerboard-green');
+      const targets = [document.getElementById('videoPlayer'), document.getElementById('gifPlayer')].filter(Boolean);
+      targets.forEach(el => {
+        el.classList.remove('checkerboard', 'checkerboard-dark', 'checkerboard-light', 'checkerboard-green');
+      });
       document.querySelectorAll('.backdrop-chip').forEach(c => c.classList.remove('active'));
       if (mode === 'dark') {
-        vp.classList.add('checkerboard-dark');
+        targets.forEach(el => el.classList.add('checkerboard-dark'));
         const b = document.getElementById('chipDark'); if (b) b.classList.add('active');
       } else if (mode === 'light') {
-        vp.classList.add('checkerboard-light');
+        targets.forEach(el => el.classList.add('checkerboard-light'));
         const b = document.getElementById('chipLight'); if (b) b.classList.add('active');
       } else if (mode === 'green') {
-        vp.classList.add('checkerboard-green');
+        targets.forEach(el => el.classList.add('checkerboard-green'));
         const b = document.getElementById('chipGreen'); if (b) b.classList.add('active');
       }
     }
@@ -751,6 +764,7 @@ f(x) = sin(ωt) + C</textarea>
         duration: parseFloat(document.getElementById('durationInput').value),
         fps: parseInt(document.getElementById('fpsInput').value),
         bg_color: document.getElementById('bgInput').value,
+        output_format: document.getElementById('formatInput').value,
         use_pen: document.getElementById('penInput').value === 'yes'
       };
 
@@ -800,16 +814,20 @@ f(x) = sin(ωt) + C</textarea>
               statusText.style.display = 'none';
               renderBtn.disabled = false;
 
+              const gifPlayer = document.getElementById('gifPlayer');
               const isMov = data.video_url.endsWith('.mov');
-              const isTransparent = data.video_url.endsWith('.webm') || isMov;
+              const isGif = data.video_url.endsWith('.gif');
+              const isTransparent = Boolean(data.is_transparent) || data.video_url.endsWith('.webm') || isMov;
               const backdropControls = document.getElementById('backdropControls');
 
               downloadBtn.style.display = 'block';
               downloadBtn.href = data.video_url;
+              downloadBtn.innerText = isGif ? '⬇️ Download GIF' : '⬇️ Download Video';
 
               if (isMov) {
                 backdropControls.style.display = 'none';
                 videoPlayer.style.display = 'none';
+                gifPlayer.style.display = 'none';
                 videoPlayer.pause();
                 placeholder.style.display = 'flex';
                 placeholder.innerHTML = `
@@ -817,8 +835,22 @@ f(x) = sin(ωt) + C</textarea>
                   <div style="font-weight: 600; color: var(--text);">Transparent ProRes 4444 MOV Ready</div>
                   <div style="font-size: 0.85rem; max-width: 420px;">Browsers do not natively preview ProRes 4444. Click <strong>Download Video</strong> above to import directly into Premiere Pro, DaVinci Resolve, or Final Cut Pro with full 10-bit alpha transparency.</div>
                 `;
+              } else if (isGif) {
+                placeholder.style.display = 'none';
+                videoPlayer.style.display = 'none';
+                videoPlayer.pause();
+                gifPlayer.style.display = 'block';
+                if (isTransparent) {
+                  backdropControls.style.display = 'flex';
+                  setBackdrop(currentBackdrop);
+                } else {
+                  backdropControls.style.display = 'none';
+                  gifPlayer.className = 'gif-preview';
+                }
+                gifPlayer.src = data.video_url + '?t=' + Date.now();
               } else {
                 placeholder.style.display = 'none';
+                gifPlayer.style.display = 'none';
                 videoPlayer.style.display = 'block';
                 if (isTransparent) {
                   backdropControls.style.display = 'flex';
@@ -887,6 +919,8 @@ class StudioHandler(BaseHTTPRequestHandler):
                     content_type = "video/webm"
                 elif out_path.endswith(".mov"):
                     content_type = "video/quicktime"
+                elif out_path.endswith(".gif"):
+                    content_type = "image/gif"
 
                 range_header = self.headers.get("Range")
                 if range_header and range_header.startswith("bytes="):
@@ -964,6 +998,7 @@ class StudioHandler(BaseHTTPRequestHandler):
             duration = float(payload.get("duration", 6.0))
             fps = int(payload.get("fps", 60))
             bg_color = payload.get("bg_color", "#ffffff")
+            output_format = str(payload.get("output_format", "video")).strip().lower()
             is_transparent = (bg_color in ("transparent", "transparent_mov"))
             use_pen = bool(payload.get("use_pen", True))
             font_family = payload.get("font_family") or "segoepr.ttf"
@@ -996,7 +1031,10 @@ class StudioHandler(BaseHTTPRequestHandler):
                     if isinstance(style, dict):
                         char_styles[index] = style
 
-            out_ext = ".mov" if bg_color == "transparent_mov" else (".webm" if bg_color == "transparent" else ".mp4")
+            if output_format == "gif":
+                out_ext = ".gif"
+            else:
+                out_ext = ".mov" if bg_color == "transparent_mov" else (".webm" if bg_color == "transparent" else ".mp4")
             os.makedirs(OUTPUT_DIR, exist_ok=True)
             # Encode privately, then publish atomically after FFmpeg closes the
             # file. This avoids Windows sharing/antivirus/browser locks on the
@@ -1170,6 +1208,7 @@ class StudioHandler(BaseHTTPRequestHandler):
 
             JOBS[job_id]["status"] = "done"
             JOBS[job_id]["video_url"] = f"/outputs/{output_filename}"
+            JOBS[job_id]["is_transparent"] = is_transparent
 
         except Exception as e:
             JOBS[job_id]["status"] = "error"

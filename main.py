@@ -44,7 +44,7 @@ def parse_args():
     parser.add_argument(
         "--output", "-o",
         default="output.mp4",
-        help="Path to output video (.mp4, .webm, or .mov). Default: output.mp4"
+        help="Path to output video or animation (.mp4, .webm, .mov, or .gif). Default: output.mp4"
     )
     parser.add_argument(
         "--duration", "-d",

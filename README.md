@@ -79,7 +79,7 @@ Double-click `run.bat` in File Explorer.
 python app.py
 ```
 This automatically opens your default browser at **`http://127.0.0.1:8500`** with:
-- **Text & Formula Animation Studio**: Live input with preset examples (Calculus, Physics, Math, Quotes), duration, FPS, and background selection (Paper White, Warm Parchment, Dark Blackboard, Transparent WebM VP9, and Transparent MOV ProRes 4444).
+- **Text & Formula Animation Studio**: Live input with preset examples (Calculus, Physics, Math, Quotes), duration, FPS, background selection (Paper White, Warm Parchment, Dark Blackboard, Transparent WebM/GIF, and Transparent MOV ProRes 4444), and **Output Format** selector (`Video` or `Animated GIF (.gif)`).
 - **Text Styling**: Select Arial, Segoe Print, Segoe Print Bold, Segoe Script, Times New Roman, or Cambria Math.
 - **Per-Character Styling**: Configure font size, synchronized base font color, cycling color palettes, and optional JSON overrides for per-character font, size, and color.
 - **Image / Diagram Studio**: Click or drag-and-drop PNG/JPG sketch/diagram upload with center X/Y placement and scale controls.
@@ -140,7 +140,7 @@ python main.py \
 | Argument | Type | Default | Description |
 |---|---|---|---|
 | `--input`, `-i` | string | *Required* | Path to input image (PNG / JPG). |
-| `--output`, `-o` | string | `output.mp4` | Path to output video (`.mp4`, `.webm`, `.mov`). |
+| `--output`, `-o` | string | `output.mp4` | Path to output animation (`.mp4`, `.webm`, `.mov`, or `.gif`). |
 | `--duration`, `-d` | float | `5.0` | Target animation duration in seconds. |
 | `--fps` | int | `30` | Output video framerate. |
 | `--bg-color` | string | `#ffffff` | Background color (`#ffffff`, hex code, or `transparent`). |
@@ -165,7 +165,7 @@ python main.py \
 ├── text_renderer.py    # Text & math formula layout engine with fontTools cmap fallback
 ├── tracer.py           # Preprocessing, ink mask segmentation, distanceTransform & skeletonize
 ├── path_solver.py      # Skeleton graph DFS traversal, momentum vectoring & jump optimization
-├── renderer.py         # Dynamic mask reveal, EMA hand tracking & FFmpeg streaming (MP4/WebM/MOV)
+├── renderer.py         # Dynamic mask reveal, EMA hand tracking & FFmpeg streaming (MP4/WebM/MOV/GIF)
 ├── test_generator.py   # End-to-end infographic & diagram verification script
 ├── test_text_formula.py# Text/math formula layout & monotonic stroke-order verification script
 ├── run.bat             # One-click Windows launcher for Web Studio

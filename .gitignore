@@ -13,6 +13,7 @@ outputs/
 *.mp4
 *.webm
 *.mov
+*.gif
 *.part.*
 
 # Temporary / generated assets (keep pen_overlay*.png tracked)

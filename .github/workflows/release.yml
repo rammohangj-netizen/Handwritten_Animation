@@ -57,6 +57,7 @@ jobs:
         shell: pwsh
         run: |
           iscc /DMyAppVersion=${{ steps.ver.outputs.clean }} installer.iss
+          Copy-Item "dist\HandwrittenAnimationStudio-Setup-v${{ steps.ver.outputs.clean }}.exe" "dist\HandwrittenAnimationStudio-Setup.exe" -Force
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -65,5 +66,6 @@ jobs:
           name: Handwritten Animation Studio ${{ steps.ver.outputs.tag }}
           generate_release_notes: true
           files: |
+            dist/HandwrittenAnimationStudio-Setup.exe
             dist/HandwrittenAnimationStudio-Setup-v*.exe
             dist/HandwrittenAnimationStudio-v*-Windows-Portable.zip
